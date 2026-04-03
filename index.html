@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Real Piano</title>
+	<style>
+		:root {
+			--bg-1: #121826;
+			--bg-2: #080d16;
+			--ink: #161312;
+			--accent: #9b3e25;
+			--accent-2: #2f5e58;
+			--white-key: #fffdf8;
+			--white-key-border: #c6b9aa;
+			--black-key: #1d1c1b;
+			--black-key-border: #36322f;
+			--panel: rgba(245, 239, 231, 0.72);
+			--wood-1: #4f3422;
+			--wood-2: #3d2719;
+			--wood-3: #6d4a32;
+			--gold: #b99761;
+		}
+
+		* {
+			box-sizing: border-box;
+		}
+
+		body {
+			margin: 0;
+			min-height: 100vh;
+			font-family: "Palatino Linotype", "Book Antiqua", Palatino, serif;
+			color: var(--ink);
+			background:
+				radial-gradient(circle at 15% 20%, rgba(155, 62, 37, 0.25), transparent 45%),
+				radial-gradient(circle at 85% 85%, rgba(47, 94, 88, 0.24), transparent 35%),
+				radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.08), transparent 42%),
+				linear-gradient(160deg, var(--bg-1), var(--bg-2));
+			display: grid;
+			place-items: center;
+			padding: 1rem;
+			position: relative;
+			overflow: hidden;
+		}
+
+		body::before,
+		body::after {
+			content: "";
+			position: fixed;
+			inset: auto;
+			pointer-events: none;
+			z-index: 0;
+		}
+
+		body::before {
+			top: -120px;
+			right: -80px;
+			width: 460px;
+			height: 460px;
+			background:
+				radial-gradient(circle at 40% 40%, rgba(250, 207, 140, 0.12), transparent 55%),
+				repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.07) 0 2px, transparent 2px 18px);
+			border-radius: 50%;
+			filter: blur(0.5px);
+		}
+
+		body::after {
+			left: -90px;
+			bottom: -140px;
+			width: 520px;
+			height: 520px;
+			background:
+				linear-gradient(45deg, rgba(47, 94, 88, 0.2), rgba(155, 62, 37, 0.05)),
+				repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0 8px, transparent 8px 20px);
+			border-radius: 48% 52% 60% 40%;
+			filter: blur(0.4px);
+		}
+
+		.app {
+			width: min(1100px, 100%);
+			background:
+				linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.2)),
+				var(--panel);
+			border: 1px solid rgba(0, 0, 0, 0.1);
+			border-radius: 18px;
+			box-shadow: 0 20px 45px rgba(0, 0, 0, 0.2);
+			padding: 1rem 1rem 1.2rem;
+			backdrop-filter: blur(4px);
+			animation: rise 500ms ease;
+			position: relative;
+			z-index: 1;
+		}
+
+		@keyframes rise {
+			from {
+				opacity: 0;
+				transform: translateY(10px);
+			}
+			to {
+				opacity: 1;
+				transform: translateY(0);
+			}
+		}
+
+		.header {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.75rem;
+			justify-content: space-between;
+			align-items: center;
+			margin-bottom: 0.8rem;
+		}
+
+		h1 {
+			margin: 0;
+			font-size: clamp(1.2rem, 2.5vw, 1.95rem);
+			letter-spacing: 0.08em;
+			text-transform: uppercase;
+			color: #261c14;
+		}
+
+		.title-block {
+			display: flex;
+			align-items: center;
+			gap: 0.55rem;
+		}
+
+		.badge {
+			font-size: 0.75rem;
+			padding: 0.2rem 0.55rem;
+			border-radius: 999px;
+			background: rgba(191, 153, 97, 0.23);
+			border: 1px solid rgba(117, 85, 42, 0.35);
+			letter-spacing: 0.06em;
+		}
+
+		.controls {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5rem;
+			align-items: center;
+		}
+
+		button,
+		select,
+		input[type="range"] {
+			border-radius: 999px;
+			border: 1px solid rgba(0, 0, 0, 0.2);
+			background: #fffdfa;
+			padding: 0.45rem 0.8rem;
+			font: inherit;
+		}
+
+		select {
+			min-width: 195px;
+		}
+
+		button {
+			cursor: pointer;
+			transition: transform 120ms ease, background-color 120ms ease;
+		}
+
+		button:hover {
+			transform: translateY(-1px);
+		}
+
+		.primary {
+			background: var(--accent);
+			color: #fff;
+			border-color: transparent;
+		}
+
+		.secondary {
+			background: var(--accent-2);
+			color: #fff;
+			border-color: transparent;
+		}
+
+		.tempo-wrap {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.35rem;
+			padding: 0.1rem 0.25rem;
+			border-radius: 999px;
+			background: rgba(255, 255, 255, 0.65);
+		}
+
+		.tempo-value {
+			font-size: 0.78rem;
+			background: rgba(47, 94, 88, 0.14);
+			padding: 0.1rem 0.45rem;
+			border-radius: 999px;
+		}
+
+		.top-deck {
+			display: grid;
+			grid-template-columns: 1fr auto 1fr;
+			align-items: center;
+			gap: 0.7rem;
+			margin-bottom: 0.65rem;
+			padding: 0.55rem 0.7rem;
+			border-radius: 11px;
+			background: linear-gradient(180deg, #593a26, #3b2518);
+			border: 1px solid #24160f;
+			box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.12), inset 0 -4px 10px rgba(0, 0, 0, 0.35);
+		}
+
+		.brand {
+			justify-self: center;
+			padding: 0.2rem 0.6rem;
+			font-size: 0.88rem;
+			letter-spacing: 0.17em;
+			text-transform: uppercase;
+			color: var(--gold);
+			border: 1px solid rgba(185, 151, 97, 0.48);
+			border-radius: 999px;
+		}
+
+		.speaker {
+			height: 42px;
+			border-radius: 8px;
+			background:
+				radial-gradient(circle, rgba(255, 255, 255, 0.14) 1px, transparent 1.2px) 0 0 / 8px 8px,
+				linear-gradient(180deg, #2e1e13, #20150e);
+			border: 1px solid rgba(0, 0, 0, 0.5);
+		}
+
+		.piano-shell {
+			background:
+				linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0)),
+				repeating-linear-gradient(14deg, var(--wood-1), var(--wood-1) 12px, var(--wood-2) 12px, var(--wood-2) 24px);
+			border-radius: 14px;
+			border: 1px solid #100f0e;
+			padding: 1rem 1rem 0.85rem;
+			box-shadow: inset 0 2px 8px rgba(255, 255, 255, 0.08), 0 10px 25px rgba(0, 0, 0, 0.35);
+			overflow: hidden;
+		}
+
+		.keys-viewport {
+			width: 100%;
+			height: 260px;
+			overflow-x: auto;
+			overflow-y: hidden;
+			-webkit-overflow-scrolling: touch;
+			touch-action: pan-x;
+			position: relative;
+			border-radius: 8px;
+		}
+
+		.keys {
+			position: relative;
+			height: 260px;
+			width: 980px;
+			user-select: none;
+		}
+
+		.keys.vertical {
+			min-width: 0;
+		}
+
+		.keys.vertical .white-key {
+			align-items: center;
+			justify-content: flex-start;
+			padding-bottom: 0;
+			padding-left: 0.75rem;
+			border-radius: 8px 0 0 8px;
+		}
+
+		.keys.vertical .black-key {
+			align-items: center;
+			justify-content: flex-start;
+			padding-bottom: 0;
+			padding-left: 0.5rem;
+			border-radius: 8px 0 0 8px;
+		}
+
+		.keys.vertical .white-key.active {
+			transform: translateX(2px);
+		}
+
+		.keys.vertical .black-key.active {
+			transform: translateX(2px);
+		}
+
+		.white-key {
+			position: absolute;
+			width: 70px;
+			height: 260px;
+			background: linear-gradient(180deg, #ffffff, #fffaf1 38%, var(--white-key));
+			border: 1px solid var(--white-key-border);
+			border-radius: 0 0 8px 8px;
+			display: flex;
+			align-items: flex-end;
+			justify-content: center;
+			padding-bottom: 0.55rem;
+			font-size: 0.8rem;
+			color: #5f5245;
+			box-shadow: inset -2px 0 0 rgba(0, 0, 0, 0.05), inset 1px 0 0 rgba(255, 255, 255, 0.4);
+			transition: background 70ms ease, transform 70ms ease, box-shadow 70ms ease;
+			cursor: pointer;
+		}
+
+		.black-key {
+			position: absolute;
+			width: 42px;
+			height: 155px;
+			background: linear-gradient(180deg, #383431, #282523, var(--black-key));
+			border: 1px solid var(--black-key-border);
+			border-radius: 0 0 6px 6px;
+			color: #ddd;
+			z-index: 3;
+			display: flex;
+			align-items: flex-end;
+			justify-content: center;
+			padding-bottom: 0.4rem;
+			font-size: 0.7rem;
+			cursor: pointer;
+			box-shadow: inset 0 -8px 10px rgba(0, 0, 0, 0.35), 0 2px 3px rgba(0, 0, 0, 0.45);
+			transition: background 70ms ease, transform 70ms ease, box-shadow 70ms ease;
+		}
+
+		.white-key.active {
+			background: linear-gradient(180deg, #ffe8d8, #ffd9c1);
+			transform: translateY(2px);
+			box-shadow: inset 0 0 0 rgba(0, 0, 0, 0);
+		}
+
+		.black-key.active {
+			background: linear-gradient(180deg, #554a43, #3c342f);
+			transform: translateY(2px);
+			box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.35), 0 1px 1px rgba(0, 0, 0, 0.35);
+		}
+
+		.legend {
+			margin-top: 0.6rem;
+			font-size: 0.88rem;
+			opacity: 0.85;
+			color: #f5e7d4;
+			letter-spacing: 0.03em;
+		}
+
+		.status {
+			margin-top: 0.4rem;
+			font-size: 0.9rem;
+			color: #f3dbc2;
+			min-height: 1.3rem;
+		}
+
+		.song-count {
+			margin-top: 0.35rem;
+			font-size: 0.8rem;
+			color: #f0ceb0;
+			opacity: 0.9;
+		}
+
+		.made-by {
+			margin-top: 0.9rem;
+			text-align: center;
+			font-size: 0.78rem;
+			letter-spacing: 0.14em;
+			color: #2b1d14;
+			opacity: 0.88;
+			text-transform: uppercase;
+		}
+
+		@media (max-width: 720px) {
+			body {
+				padding: 0.65rem;
+			}
+
+			.app {
+				padding: 0.8rem 0.7rem 1rem;
+			}
+
+			h1 {
+				font-size: 1.15rem;
+			}
+
+			.badge {
+				display: none;
+			}
+
+			.controls {
+				width: 100%;
+				gap: 0.45rem;
+			}
+
+			.controls > * {
+				flex: 1 1 auto;
+			}
+
+			.tempo-wrap {
+				justify-content: center;
+			}
+
+			select {
+				min-width: 0;
+			}
+
+			.top-deck {
+				grid-template-columns: 1fr;
+				padding: 0.45rem;
+			}
+
+			.keys-viewport {
+				border-radius: 10px;
+			}
+
+			.brand {
+				order: -1;
+				font-size: 0.75rem;
+				letter-spacing: 0.1em;
+			}
+
+			.speaker {
+				display: none;
+			}
+
+			.legend,
+			.status,
+			.song-count {
+				text-align: center;
+			}
+		}
+	</style>
+</head>
+<body>
+	<main class="app">
+		<div class="header">
+			<div class="title-block">
+				<h1>Real Piano</h1>
+				<span class="badge">Studio Mode</span>
+			</div>
+			<div class="controls">
+				<select id="songSelect" aria-label="Choose a song">
+					<option value="twinkle">Twinkle Twinkle</option>
+					<option value="ode">Ode to Joy</option>
+					<option value="mary">Mary Had a Little Lamb</option>
+					<option value="birthday">Happy Birthday</option>
+					<option value="jingle">Jingle Bells</option>
+					<option value="carol">Carol of the Bell</option>
+					<option value="furElise">Fur Elise (Theme)</option>
+					<option value="canon">Canon in D (Motif)</option>
+				</select>
+				<div class="tempo-wrap">
+					<label for="tempo">Tempo</label>
+					<input id="tempo" type="range" min="60" max="180" value="108" />
+					<span id="tempoValue" class="tempo-value">108 BPM</span>
+				</div>
+				<button id="playSong" class="primary">Play Song</button>
+				<button id="stopSong" class="secondary">Stop</button>
+			</div>
+		</div>
+
+		<div class="top-deck" aria-hidden="true">
+			<div class="speaker"></div>
+			<div class="brand">Grandtone 88</div>
+			<div class="speaker"></div>
+		</div>
+
+		<section class="piano-shell" aria-label="Playable piano">
+			<div id="keysViewport" class="keys-viewport">
+				<div id="keys" class="keys"></div>
+			</div>
+			<div class="legend">Keyboard: A W S E D F T G Y H U J K O L P ;</div>
+			<div id="status" class="status">Click any key or use your keyboard to play.</div>
+			<div id="songCount" class="song-count"></div>
+		</section>
+		<div class="made-by">MADE BY KRISH BEDMOSH</div>
+	</main>
+
+	<script>
+		const noteOrder = [
+			"C4", "C#4", "D4", "D#4", "E4", "F4", "F#4", "G4", "G#4", "A4", "A#4", "B4",
+			"C5", "C#5", "D5", "D#5", "E5", "F5", "F#5", "G5", "G#5", "A5", "A#5", "B5"
+		];
+
+		const whiteNotes = noteOrder.filter((n) => !n.includes("#"));
+		const keyboardMap = {
+			a: "C4", w: "C#4", s: "D4", e: "D#4", d: "E4", f: "F4", t: "F#4", g: "G4",
+			y: "G#4", h: "A4", u: "A#4", j: "B4", k: "C5", o: "C#5", l: "D5", p: "D#5",
+			";": "E5"
+		};
+
+		const songs = {
+			twinkle: [
+				"C4", "C4", "G4", "G4", "A4", "A4", "G4",
+				"F4", "F4", "E4", "E4", "D4", "D4", "C4"
+			],
+			ode: [
+				"E4", "E4", "F4", "G4", "G4", "F4", "E4", "D4",
+				"C4", "C4", "D4", "E4", "E4", "D4", "D4"
+			],
+			mary: [
+				"E4", "D4", "C4", "D4", "E4", "E4", "E4",
+				"D4", "D4", "D4", "E4", "G4", "G4"
+			],
+			birthday: [
+				"C4", "C4", "D4", "C4", "F4", "E4",
+				"C4", "C4", "D4", "C4", "G4", "F4",
+				"C4", "C4", "C5", "A4", "F4", "E4", "D4"
+			],
+			jingle: [
+				"E4", "E4", "E4", "E4", "E4", "E4", "E4", "G4", "C4", "D4", "E4",
+				"F4", "F4", "F4", "F4", "F4", "E4", "E4", "E4", "E4", "D4", "D4", "E4", "D4", "G4"
+			],
+			carol: [
+				"E5", "D#5", "E5", "B4", "E5", "D#5", "E5", "B4",
+				"E5", "D#5", "E5", "B4", "E5", "D#5", "E5", "B4",
+				"D5", "C5", "D5", "A4", "D5", "C5", "D5", "A4",
+				"C5", "B4", "C5", "G4", "C5", "B4", "C5", "G4"
+			],
+			furElise: [
+				"E5", "D#5", "E5", "D#5", "E5", "B4", "D5", "C5", "A4",
+				"C4", "E4", "A4", "B4", "E4", "G#4", "B4", "C5"
+			],
+			canon: [
+				"D4", "A4", "B4", "F#4", "G4", "D4", "G4", "A4",
+				"D5", "A4", "B4", "F#4", "G4", "D4", "G4", "A4"
+			]
+		};
+
+		const keysEl = document.getElementById("keys");
+		const keysViewportEl = document.getElementById("keysViewport");
+		const statusEl = document.getElementById("status");
+		const songSelect = document.getElementById("songSelect");
+		const tempoEl = document.getElementById("tempo");
+		const tempoValueEl = document.getElementById("tempoValue");
+		const playSongBtn = document.getElementById("playSong");
+		const stopSongBtn = document.getElementById("stopSong");
+		const songCountEl = document.getElementById("songCount");
+
+		let audioCtx;
+		let masterGain;
+		let reverbNode;
+		let dynamicsNode;
+		let isSongPlaying = false;
+		let currentTimer = null;
+
+		function createImpulseResponse(context, seconds = 2.2, decay = 2.1) {
+			const rate = context.sampleRate;
+			const length = Math.floor(rate * seconds);
+			const impulse = context.createBuffer(2, length, rate);
+
+			for (let channel = 0; channel < impulse.numberOfChannels; channel += 1) {
+				const data = impulse.getChannelData(channel);
+				for (let i = 0; i < length; i += 1) {
+					const n = 1 - i / length;
+					data[i] = (Math.random() * 2 - 1) * Math.pow(n, decay);
+				}
+			}
+
+			return impulse;
+		}
+
+		function ensureAudio() {
+			if (audioCtx) return;
+			audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+			dynamicsNode = audioCtx.createDynamicsCompressor();
+			dynamicsNode.threshold.value = -22;
+			dynamicsNode.knee.value = 20;
+			dynamicsNode.ratio.value = 3;
+			dynamicsNode.attack.value = 0.01;
+			dynamicsNode.release.value = 0.25;
+
+			reverbNode = audioCtx.createConvolver();
+			reverbNode.buffer = createImpulseResponse(audioCtx);
+
+			masterGain = audioCtx.createGain();
+			masterGain.gain.value = 0.26;
+			masterGain.connect(dynamicsNode);
+			reverbNode.connect(dynamicsNode);
+			dynamicsNode.connect(audioCtx.destination);
+		}
+
+		function noteToFrequency(note) {
+			const match = note.match(/^([A-G]#?)(\d)$/);
+			if (!match) return 440;
+
+			const [, pitch, octaveStr] = match;
+			const octave = Number(octaveStr);
+			const semitoneMap = {
+				C: 0, "C#": 1, D: 2, "D#": 3, E: 4, F: 5,
+				"F#": 6, G: 7, "G#": 8, A: 9, "A#": 10, B: 11
+			};
+
+			const semitoneIndex = semitoneMap[pitch] + (octave + 1) * 12;
+			const a4Index = 9 + (4 + 1) * 12;
+			return 440 * Math.pow(2, (semitoneIndex - a4Index) / 12);
+		}
+
+		function playNote(note, holdMs = 480, options = {}) {
+			ensureAudio();
+			const { songMode = false } = options;
+
+			const now = audioCtx.currentTime;
+			const frequency = noteToFrequency(note);
+			const attack = 0.01;
+			const decay = 0.18;
+			const release = songMode ? 0.34 : 0.25;
+
+			// Layering oscillators gives a more piano-like tone than a single waveform.
+			const osc1 = audioCtx.createOscillator();
+			const osc2 = audioCtx.createOscillator();
+			const osc3 = audioCtx.createOscillator();
+			const osc4 = audioCtx.createOscillator();
+
+			osc1.type = "triangle";
+			osc2.type = "sine";
+			osc3.type = "sine";
+			osc4.type = "triangle";
+
+			osc1.frequency.value = frequency;
+			osc2.frequency.value = frequency * 2;
+			osc3.frequency.value = frequency * 0.5;
+			osc4.frequency.value = frequency * 1.5;
+
+			const gain = audioCtx.createGain();
+			const shimmerGain = audioCtx.createGain();
+			const reverbSend = audioCtx.createGain();
+			shimmerGain.gain.value = songMode ? 0.18 : 0.08;
+			reverbSend.gain.value = songMode ? 0.24 : 0.12;
+
+			const peak = songMode ? 1.05 : 0.9;
+			const sustain = songMode ? 0.42 : 0.33;
+			gain.gain.setValueAtTime(0.0001, now);
+			gain.gain.exponentialRampToValueAtTime(peak, now + attack);
+			gain.gain.exponentialRampToValueAtTime(sustain, now + attack + decay);
+
+			const releaseAt = now + holdMs / 1000;
+			gain.gain.setTargetAtTime(0.0001, releaseAt, release);
+
+			osc1.connect(gain);
+			osc2.connect(gain);
+			osc3.connect(gain);
+			osc4.connect(shimmerGain);
+			shimmerGain.connect(gain);
+			gain.connect(masterGain);
+			gain.connect(reverbSend);
+			reverbSend.connect(reverbNode);
+
+			osc1.start(now);
+			osc2.start(now);
+			osc3.start(now);
+			osc4.start(now + 0.003);
+
+			const stopAt = releaseAt + 1.2;
+			osc1.stop(stopAt);
+			osc2.stop(stopAt);
+			osc3.stop(stopAt);
+			osc4.stop(stopAt);
+		}
+
+		function setKeyActive(note, active) {
+			const el = document.querySelector(`[data-note="${note}"]`);
+			if (!el) return;
+			el.classList.toggle("active", active);
+		}
+
+		function triggerNote(note, holdMs = 480, options = {}) {
+			playNote(note, holdMs, options);
+			setKeyActive(note, true);
+			setTimeout(() => setKeyActive(note, false), Math.min(holdMs, 220));
+			statusEl.textContent = `Playing: ${note}`;
+		}
+
+		function stopSong() {
+			isSongPlaying = false;
+			if (currentTimer) clearTimeout(currentTimer);
+			currentTimer = null;
+			statusEl.textContent = "Song stopped. Play manually or start another song.";
+		}
+
+		function playSong() {
+			const songName = songSelect.value;
+			const melody = songs[songName];
+			if (!melody || melody.length === 0) return;
+
+			stopSong();
+			isSongPlaying = true;
+
+			const bpm = Number(tempoEl.value);
+			const beatMs = 60000 / bpm;
+			let index = 0;
+
+			function step() {
+				if (!isSongPlaying || index >= melody.length) {
+					isSongPlaying = false;
+					if (index >= melody.length) {
+						statusEl.textContent = "Song finished.";
+					}
+					return;
+				}
+
+				const note = melody[index];
+				triggerNote(note, beatMs * 0.92, { songMode: true });
+				index += 1;
+				currentTimer = setTimeout(step, beatMs);
+			}
+
+			const songLabel = songSelect.options[songSelect.selectedIndex].text;
+			statusEl.textContent = `Now playing: ${songLabel}`;
+			step();
+		}
+
+		function buildPiano() {
+			noteOrder.forEach((note) => {
+				const key = document.createElement("button");
+				const isBlack = note.includes("#");
+
+				key.type = "button";
+				key.className = isBlack ? "black-key" : "white-key";
+				key.dataset.note = note;
+				key.textContent = note;
+
+				key.addEventListener("mousedown", () => triggerNote(note));
+				key.addEventListener("touchstart", (e) => {
+					e.preventDefault();
+					triggerNote(note);
+				}, { passive: false });
+
+				keysEl.appendChild(key);
+			});
+		}
+
+		function updatePianoSize() {
+			const viewportWidth = window.innerWidth;
+			const isSmallDevice = viewportWidth <= 720;
+			const viewportTop = keysViewportEl.getBoundingClientRect().top;
+			const availableHeight = window.innerHeight - viewportTop - 16;
+
+			if (isSmallDevice) {
+				const whiteHeight = Math.round(Math.max(42, Math.min(56, viewportWidth * 0.12)));
+				const whiteLength = Math.round(Math.max(210, Math.min(320, viewportWidth * 0.86)));
+				const blackHeight = Math.round(whiteHeight * 0.58);
+				const blackLength = Math.round(whiteLength * 0.62);
+
+				keysEl.classList.add("vertical");
+				keysViewportEl.style.overflowX = "hidden";
+				keysViewportEl.style.overflowY = "auto";
+				keysViewportEl.style.touchAction = "pan-y";
+				keysViewportEl.style.height = `${Math.round(Math.max(180, Math.min(640, availableHeight)))}px`;
+
+				keysEl.style.width = `${whiteLength}px`;
+				keysEl.style.height = `${whiteNotes.length * whiteHeight}px`;
+
+				let whiteIndex = 0;
+				noteOrder.forEach((note) => {
+					const key = document.querySelector(`[data-note="${note}"]`);
+					if (!key) return;
+
+					const isBlack = note.includes("#");
+					if (isBlack) {
+						key.style.width = `${blackLength}px`;
+						key.style.height = `${blackHeight}px`;
+						key.style.left = `${whiteLength - blackLength}px`;
+						key.style.top = `${whiteIndex * whiteHeight - Math.round(blackHeight / 2)}px`;
+						key.style.fontSize = "0.72rem";
+					} else {
+						key.style.width = `${whiteLength}px`;
+						key.style.height = `${whiteHeight}px`;
+						key.style.left = "0px";
+						key.style.top = `${whiteIndex * whiteHeight}px`;
+						key.style.fontSize = "0.84rem";
+						whiteIndex += 1;
+					}
+				});
+				return;
+			}
+
+			const whiteWidth = 70;
+			const whiteHeight = 260;
+			const blackWidth = Math.round(whiteWidth * 0.62);
+			const blackHeight = Math.round(whiteHeight * 0.6);
+			const blackOffset = Math.round(blackWidth / 2);
+
+			keysEl.classList.remove("vertical");
+			keysViewportEl.style.overflowX = "auto";
+			keysViewportEl.style.overflowY = "hidden";
+			keysViewportEl.style.touchAction = "pan-x";
+			keysViewportEl.style.height = `${whiteHeight}px`;
+			keysEl.style.width = `${whiteNotes.length * whiteWidth}px`;
+			keysEl.style.height = `${whiteHeight}px`;
+
+			let whiteIndex = 0;
+			noteOrder.forEach((note) => {
+				const key = document.querySelector(`[data-note="${note}"]`);
+				if (!key) return;
+
+				const isBlack = note.includes("#");
+				if (isBlack) {
+					key.style.width = `${blackWidth}px`;
+					key.style.height = `${blackHeight}px`;
+					key.style.left = `${whiteIndex * whiteWidth - blackOffset}px`;
+					key.style.top = "0px";
+					key.style.fontSize = isSmallDevice ? "0.78rem" : "0.7rem";
+				} else {
+					key.style.width = `${whiteWidth}px`;
+					key.style.height = `${whiteHeight}px`;
+					key.style.left = `${whiteIndex * whiteWidth}px`;
+					key.style.top = "0px";
+					key.style.fontSize = isSmallDevice ? "0.88rem" : "0.8rem";
+					whiteIndex += 1;
+				}
+			});
+		}
+
+		document.addEventListener("keydown", (event) => {
+			if (event.repeat) return;
+			const note = keyboardMap[event.key.toLowerCase()];
+			if (!note) return;
+			triggerNote(note);
+		});
+
+		playSongBtn.addEventListener("click", playSong);
+		stopSongBtn.addEventListener("click", stopSong);
+		tempoEl.addEventListener("input", () => {
+			tempoValueEl.textContent = `${tempoEl.value} BPM`;
+		});
+
+		tempoValueEl.textContent = `${tempoEl.value} BPM`;
+		songCountEl.textContent = `${Object.keys(songs).length} built-in songs ready.`;
+		buildPiano();
+		updatePianoSize();
+		window.addEventListener("resize", updatePianoSize);
+	</script>
+</body>
+</html>
